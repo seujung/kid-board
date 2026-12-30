@@ -451,3 +451,28 @@ test("screen-off period dims the board in the daytime", async ({ page }) => {
   await expect(overlay).toHaveCount(0);
   await expect(page.locator(".panel")).toHaveCount(2);
 });
+
+test("child avatar supports camera photo capture and renders on the board", async ({ page }) => {
+  await open(page, THU_MORNING);
+  await openParent(page);
+  await openMenu(page, "자녀 관리");
+  await page.locator(".p-row-main", { hasText: "첫째" }).click();
+
+  const cameraInput = page.locator('input[type="file"][capture="user"]');
+  await expect(cameraInput).toHaveCount(1);
+
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await cameraInput.setInputFiles({ name: "kid.png", mimeType: "image/png", buffer: png });
+
+  const previewImg = page.locator(".avatar-preview img.avatar-photo");
+  await expect(previewImg).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(page.locator(".p-row-icon img.avatar-photo")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "보드로 돌아가기" }).click();
+  await expect(panel(page, 0).locator(".avatar img.avatar-photo")).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+});

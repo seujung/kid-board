@@ -1,6 +1,6 @@
 import type { Clock } from "../../clock";
 import type { BoardPhase } from "../../core/boardState";
-import { cardAgenda, formatEventTime, formatSoonBadge, soonMinutes } from "../../core/calendar";
+import { DEFAULT_AGENDA_SOON_MINUTES, cardAgenda, formatEventTime, formatSoonBadge, soonMinutes } from "../../core/calendar";
 import type { AgendaItem } from "../../core/calendar";
 import { countdownLabel, finishedText, formatCountdown, remainingText } from "../../core/copy";
 import { SECOND_MS, useBoundaryTick } from "./ticks";
@@ -18,15 +18,27 @@ export interface CountdownCardProps {
   progress: number;
   /** 오늘 일정입니다. 끝나지 않은 일정을 최대 2개 보여 줍니다. */
   agenda: AgendaItem[];
+  /** 곧 다가오는 일정 강조 시작 시간(분)입니다. 0이면 끕니다. */
+  agendaSoonMinutes?: number;
   /** 캘린더 로그인이 만료되었는지입니다. */
   calendarExpired: boolean;
 }
 
 /** "등교까지 37분 55초" 카운트다운, 진행 막대, 남은 할 일 문구입니다. 일정이 있으면 막대와 문구 대신 일정을 보여 줍니다. */
-export function CountdownCard({ clock, phase, remaining, progress, agenda, calendarExpired }: CountdownCardProps) {
+export function CountdownCard({
+  clock,
+  phase,
+  remaining,
+  progress,
+  agenda,
+  agendaSoonMinutes = DEFAULT_AGENDA_SOON_MINUTES,
+  calendarExpired,
+}: CountdownCardProps) {
   const { items, more } = cardAgenda(agenda);
   if (items.length > 0) {
     const nowMs = clock.now().getTime();
+    const firstTimed = items.findIndex((i) => !i.event.allDay);
+    const primaryIdx = firstTimed >= 0 ? firstTimed : 0;
     return (
       <div class="countdown-card with-agenda">
         <div class="countdown-row">
@@ -40,10 +52,12 @@ export function CountdownCard({ clock, phase, remaining, progress, agenda, calen
           )}
           {more > 0 && <span class="agenda-more">일정 {more}개 더</span>}
         </div>
-        {items.map(({ event, status }) => {
-          const soon = soonMinutes({ event, status }, nowMs);
+        {items.map(({ event, status }, idx) => {
+          const soon = soonMinutes({ event, status }, nowMs, agendaSoonMinutes);
+          const itemClass =
+            soon !== null ? "agenda-item soon" : idx === primaryIdx ? "agenda-item primary" : "agenda-item secondary";
           return (
-            <div key={`${event.id}:${event.startMs}`} class={soon !== null ? "agenda-item soon" : "agenda-item"}>
+            <div key={`${event.id}:${event.startMs}`} class={itemClass}>
               {soon !== null && (
                 <span class="agenda-soon-icon" aria-hidden="true">
                   ⏰

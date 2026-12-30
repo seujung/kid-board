@@ -1,6 +1,8 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { ChildInfo } from "../../core/domain";
 import type { BoardStore } from "../../store/boardStore";
+import { Avatar, isPhotoAvatar } from "../avatar";
+import { AVATAR_PHOTO_ERROR, processAvatarFile } from "../avatarPhoto";
 import { MAX_PANELS } from "../board/BoardView";
 import { themeNamed } from "../board/theme";
 import { Confirm, DICTATION_HINT, ErrorLine, errorText } from "./common";
@@ -24,14 +26,53 @@ interface Draft {
   calendarIds: string[];
 }
 
-function ChildForm(props: { store: BoardStore; draft: Draft; onDone: () => void }) {
-  const { store } = props;
+function ChildForm(props: {
+  store: BoardStore;
+  draft: Draft;
+  onHold?: (key: string, on: boolean) => void;
+  onDone: () => void;
+}) {
+  const { store, onHold } = props;
   const [draft, setDraft] = useState(props.draft);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const albumInputRef = useRef<HTMLInputElement>(null);
   const name = draft.name.trim();
-  const canSave = name.length > 0 && !busy;
+  const canSave = name.length > 0 && !busy && !photoBusy;
+
+  useEffect(() => {
+    const release = () => onHold?.("avatar-photo", false);
+    window.addEventListener("focus", release);
+    return () => {
+      window.removeEventListener("focus", release);
+      release();
+    };
+  }, [onHold]);
+
+  const openPicker = (input: HTMLInputElement | null) => {
+    if (!input || busy || photoBusy) return;
+    onHold?.("avatar-photo", true);
+    input.click();
+  };
+
+  const onPickPhoto = (e: Event) => {
+    onHold?.("avatar-photo", false);
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    setPhotoBusy(true);
+    setError(null);
+    processAvatarFile(file)
+      .then(
+        (dataUrl) => setDraft((d) => ({ ...d, avatar: dataUrl })),
+        () => setError(AVATAR_PHOTO_ERROR),
+      )
+      .then(() => setPhotoBusy(false));
+  };
 
   const run = (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -90,6 +131,56 @@ function ChildForm(props: { store: BoardStore; draft: Draft; onDone: () => void 
       </label>
       <div class="p-field">
         <span class="p-label">아바타</span>
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="user"
+          class="p-hidden-input"
+          onChange={onPickPhoto}
+          onCancel={() => onHold?.("avatar-photo", false)}
+        />
+        <input
+          ref={albumInputRef}
+          type="file"
+          accept="image/*"
+          class="p-hidden-input"
+          onChange={onPickPhoto}
+          onCancel={() => onHold?.("avatar-photo", false)}
+        />
+        <div class="avatar-photo-row">
+          <div class="avatar-preview" style={{ borderColor: themeNamed(draft.themeColor).accent }}>
+            <Avatar value={draft.avatar} alt={draft.name || "아바타"} />
+          </div>
+          <div class="avatar-photo-actions">
+            <button
+              type="button"
+              class="p-small-button"
+              disabled={photoBusy}
+              onClick={() => openPicker(cameraInputRef.current)}
+            >
+              {photoBusy ? "처리 중…" : "📷 사진 찍기"}
+            </button>
+            <button
+              type="button"
+              class="p-small-button"
+              disabled={photoBusy}
+              onClick={() => openPicker(albumInputRef.current)}
+            >
+              🖼️ 앨범에서 선택
+            </button>
+            {isPhotoAvatar(draft.avatar) && (
+              <button
+                type="button"
+                class="p-small-button danger"
+                disabled={photoBusy}
+                onClick={() => setDraft({ ...draft, avatar: AVATARS[0] as string })}
+              >
+                사진 지우기
+              </button>
+            )}
+          </div>
+        </div>
         <div class="emoji-grid">
           {AVATARS.map((a) => (
             <button
@@ -145,14 +236,14 @@ function ChildForm(props: { store: BoardStore; draft: Draft; onDone: () => void 
 }
 
 /** 자녀 관리입니다. 추가, 수정, 삭제와 표시 순서 바꾸기를 합니다. */
-export function ChildrenEditor({ store }: { store: BoardStore }) {
+export function ChildrenEditor({ store, onHold }: { store: BoardStore; onHold?: (key: string, on: boolean) => void }) {
   const [, setVersion] = useState(0);
   const [editing, setEditing] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => store.subscribe(() => setVersion((v) => v + 1)), [store]);
   const children = store.snapshot().children;
 
-  if (editing) return <ChildForm store={store} draft={editing} onDone={() => setEditing(null)} />;
+  if (editing) return <ChildForm store={store} draft={editing} onHold={onHold} onDone={() => setEditing(null)} />;
 
   const move = (from: number, to: number) => {
     setError(null);
@@ -176,7 +267,9 @@ export function ChildrenEditor({ store }: { store: BoardStore }) {
         {children.map((c, i) => (
           <div class="p-row" key={c.id}>
             <button type="button" class="p-row-main" onClick={() => edit(c)}>
-              <span class="p-row-icon">{c.avatar}</span>
+              <span class="p-row-icon">
+                <Avatar value={c.avatar} alt={c.name} className="inline-lg" />
+              </span>
               <span class="p-row-title">{c.name}</span>
               <span class="theme-swatch small" style={{ background: themeNamed(c.themeColor).accent }} />
               {i >= MAX_PANELS && <span class="p-row-sub">보드에 안 보여요</span>}

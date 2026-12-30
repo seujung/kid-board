@@ -20,6 +20,7 @@ export function exportBackup(doc: AppDoc, now: Date): { fileName: string; json: 
       dimPeriods: s.dimPeriods,
       sound: s.sound,
       calendar: s.calendar ? { workerUrl: s.calendar.workerUrl, sessionToken: null, accountEmail: null } : null,
+      agendaSoonMinutes: s.agendaSoonMinutes,
     },
     weather: doc.weather,
   };

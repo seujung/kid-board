@@ -130,7 +130,12 @@ test("soonMinutesHighlightsWithin30MinutesExcludingAllDay", () => {
   expect(soonMinutes({ event: piano, status: "ongoing" }, ms(29, 15, 0))).toBeNull();
   expect(soonMinutes({ event: piano, status: "past" }, ms(29, 16, 5))).toBeNull();
   expect(soonMinutes({ event: allday, status: "allDay" }, ms(29, 14, 45))).toBeNull();
+  expect(soonMinutes({ event: piano, status: "upcoming" }, ms(29, 14, 45), 0)).toBeNull();
+  expect(soonMinutes({ event: piano, status: "upcoming" }, ms(29, 14, 15), 60)).toBe(45);
+  expect(soonMinutes({ event: piano, status: "upcoming" }, ms(29, 13, 30), 120)).toBe(90);
   expect(formatSoonBadge(15)).toBe("15분 후");
+  expect(formatSoonBadge(60)).toBe("1시간 후");
+  expect(formatSoonBadge(80)).toBe("1시간 20분 후");
 });
 
 test("formatEventTimeFormatsKorean12Hour", () => {

@@ -649,3 +649,17 @@ test("setSoundPersistsAndCopies", async () => {
   const reopened = await BoardStore.open(storage, () => at(2026, 11, 19, 7), counterID());
   expect(reopened.settings().sound).toEqual({ enabled: false, volume: "high" });
 });
+
+test("setAgendaSoonMinutesPersistsAndClamps", async () => {
+  const storage = idbStorage(freshDBName());
+  const store = await BoardStore.open(storage, () => at(2026, 11, 19, 7), counterID());
+  expect(store.settings().agendaSoonMinutes).toBe(30);
+  await store.setAgendaSoonMinutes(60);
+  expect(store.settings().agendaSoonMinutes).toBe(60);
+  await store.setAgendaSoonMinutes(-5);
+  expect(store.settings().agendaSoonMinutes).toBe(0);
+  await store.setAgendaSoonMinutes(999);
+  expect(store.settings().agendaSoonMinutes).toBe(180);
+  const reopened = await BoardStore.open(storage, () => at(2026, 11, 19, 7), counterID());
+  expect(reopened.settings().agendaSoonMinutes).toBe(180);
+});

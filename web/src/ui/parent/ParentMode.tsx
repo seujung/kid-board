@@ -79,7 +79,7 @@ export function ParentMode(props: ParentModeProps) {
     let body;
     switch (screen) {
       case "children":
-        body = <ChildrenEditor store={store} />;
+        body = <ChildrenEditor store={store} onHold={hold} />;
         break;
       case "tasks":
         body = <TasksEditor store={store} />;

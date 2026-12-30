@@ -118,6 +118,7 @@ test("google calendar login, multi-select per child, and today agenda", async ({
   await expect(card.locator(".agenda-item.soon")).toHaveCount(1);
   await expect(card.locator(".agenda-item").nth(0)).toHaveClass(/soon/);
   await expect(card.locator(".agenda-soon")).toHaveText("15분 후");
+  await expect(card.locator(".agenda-item").nth(1)).toHaveClass(/secondary/);
   await expect(card.locator(".agenda-item").nth(1)).not.toHaveClass(/soon/);
   await page.screenshot({ path: `${SHOTS}/board-agenda.png` });
 
@@ -127,6 +128,15 @@ test("google calendar login, multi-select per child, and today agenda", async ({
   expect(heights[0]).toBe(heights[1]);
   expect(await card.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   await expect(page.locator(".task-grid.dense")).toHaveCount(0);
+
+  // 설정에서 강조 시작 시간을 "10분 전"으로 바꾸면 15분 남은 일정은 일반 1순위(.primary)로 바뀝니다.
+  await page.locator(".settings-button").click();
+  await page.getByRole("button", { name: /구글 캘린더/ }).click();
+  await page.getByRole("radio", { name: "10분 전" }).click();
+  await page.getByRole("button", { name: "보드로 돌아가기" }).click();
+  await expect(card.locator(".agenda-item.soon")).toHaveCount(0);
+  await expect(card.locator(".agenda-item").nth(0)).toHaveClass(/primary/);
+  await expect(card.locator(".agenda-item").nth(1)).toHaveClass(/secondary/);
 
   // 캘린더를 선택하지 않은 둘째 패널은 기존 카드를 유지합니다.
   await expect(panel(page, 1).locator(".agenda-item")).toHaveCount(0);

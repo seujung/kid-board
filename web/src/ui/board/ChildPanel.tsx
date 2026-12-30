@@ -11,6 +11,7 @@ import type { ScheduledTask } from "../../core/scheduleEngine";
 import type { BoardStore } from "../../store/boardStore";
 import { completesPhase, soundFor } from "../sound/policy";
 import { playSound } from "../sound/sounds";
+import { Avatar } from "../avatar";
 import { CountdownCard } from "./CountdownCard";
 import { OtherDayList, TodayList, UndoDialog } from "./DayList";
 import { CELEBRATION_MS, Celebration } from "./Stamp";
@@ -148,7 +149,9 @@ export function ChildPanel({ store, clock, state, data, agenda, calendarExpired,
     >
       <div class="panel-top">
         <div class="name-tag">
-          <div class="avatar">{child.avatar}</div>
+          <div class="avatar">
+            <Avatar value={child.avatar} alt={child.name} />
+          </div>
           <div class="child-name">{child.name}</div>
         </div>
         <CountdownCard
@@ -157,6 +160,7 @@ export function ChildPanel({ store, clock, state, data, agenda, calendarExpired,
           remaining={state.remaining}
           progress={state.progress}
           agenda={agenda}
+          agendaSoonMinutes={store.settings().agendaSoonMinutes}
           calendarExpired={calendarExpired}
         />
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import {
+  AGENDA_SOON_OPTIONS,
   CalendarAuthError,
   DEFAULT_WORKER_URL,
   fetchCalendars,
@@ -8,7 +9,8 @@ import {
 } from "../../core/calendar";
 import type { CalendarSummary } from "../../core/calendar";
 import type { BoardStore } from "../../store/boardStore";
-import { Confirm, ErrorLine, errorText } from "./common";
+import { Avatar } from "../avatar";
+import { Confirm, ErrorLine, Notice, errorText, useNotice } from "./common";
 
 export const CALENDAR_PAIR_STORAGE_KEY = "kid-board-cal-pair";
 const AUTH_POLL_MS = 2000;
@@ -30,17 +32,25 @@ export interface CalendarSettingsProps {
   onHold: (key: string, on: boolean) => void;
 }
 
+function soonOptionLabel(minutes: number): string {
+  if (minutes === 0) return "끄기";
+  if (minutes < 60) return `${minutes}분 전`;
+  return `${minutes / 60}시간 전`;
+}
+
 /** 구글 캘린더 연동과 자녀별 노출할 캘린더(복수 선택)를 설정합니다. */
 export function CalendarSettings({ store, authExpired, refreshCalendars, onHold }: CalendarSettingsProps) {
   const [, setVersion] = useState(0);
   useEffect(() => store.subscribe(() => setVersion((v) => v + 1)), [store]);
 
   const saved = store.settings().calendar;
+  const soonMinutesSetting = store.settings().agendaSoonMinutes;
   const [calendars, setCalendars] = useState<CalendarSummary[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [polling, setPolling] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, showNotice] = useNotice();
   const pollTimer = useRef(0);
   const listAbort = useRef<AbortController | null>(null);
 
@@ -238,6 +248,39 @@ export function CalendarSettings({ store, authExpired, refreshCalendars, onHold 
         )}
       </div>
 
+      <div class="p-group">
+        <div class="p-group-title">곧 다가오는 일정 강조</div>
+        <div class="p-list">
+          <div class="p-row cal-soon-row">
+            <span class="p-row-title">강조 시작 시간</span>
+            <div class="p-segment" role="radiogroup" aria-label="일정 강조 시작 시간">
+              {AGENDA_SOON_OPTIONS.map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  role="radio"
+                  aria-checked={soonMinutesSetting === m}
+                  class={soonMinutesSetting === m ? "p-segment-item on" : "p-segment-item"}
+                  onClick={() => {
+                    if (soonMinutesSetting === m) return;
+                    setError(null);
+                    store
+                      .setAgendaSoonMinutes(m)
+                      .then(
+                        () => showNotice("저장했어요"),
+                        (err: unknown) => setError(errorText(err)),
+                      );
+                  }}
+                >
+                  {soonOptionLabel(m)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="p-footnote">시작 전 설정한 시간 안에 들어온 일정을 노란색으로 강조해 보여 줘요.</div>
+      </div>
+
       {sessionToken && (
         <div class="p-group">
           <div class="p-group-title">자녀별 표시할 캘린더 (복수 선택)</div>
@@ -251,7 +294,7 @@ export function CalendarSettings({ store, authExpired, refreshCalendars, onHold 
             children.map((child) => (
               <div class="p-group cal-child-group" key={child.id}>
                 <div class="p-group-title">
-                  {child.avatar} {child.name}
+                  <Avatar value={child.avatar} alt="" className="inline" /> {child.name}
                 </div>
                 <div class="p-list">
                   {calendars.map((cal) => {
@@ -297,6 +340,7 @@ export function CalendarSettings({ store, authExpired, refreshCalendars, onHold 
           onConfirm={doLogout}
         />
       )}
+      <Notice text={notice} />
     </div>
   );
 }

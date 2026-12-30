@@ -1,3 +1,4 @@
+import { DEFAULT_AGENDA_SOON_MINUTES } from "../core/calendar";
 import type { CalendarAccount } from "../core/calendar";
 import type { DayDate, TimeOfDay } from "../core/dayDate";
 import type {
@@ -47,6 +48,8 @@ export interface Settings {
   sound: SoundSettings;
   /** 구글 캘린더 연동 설정입니다. 없으면 null입니다. */
   calendar: CalendarAccount | null;
+  /** 곧 다가오는 일정 강조 시작 시간(분)입니다. 0이면 끕니다. */
+  agendaSoonMinutes: number;
 }
 
 export interface AppDoc {
@@ -73,6 +76,7 @@ export function emptyDoc(): AppDoc {
       dimPeriods: defaultDimPeriods(),
       sound: defaultSound(),
       calendar: null,
+      agendaSoonMinutes: DEFAULT_AGENDA_SOON_MINUTES,
     },
     weather: null,
   };
@@ -252,6 +256,16 @@ function calendarOrNull(v: unknown): CalendarAccount | null {
   }
 }
 
+function agendaSoonMinutesOrDefault(v: unknown): number {
+  if (v === undefined) return DEFAULT_AGENDA_SOON_MINUTES;
+  try {
+    return int(v, 0, 180);
+  } catch (e) {
+    if (e instanceof Invalid) return DEFAULT_AGENDA_SOON_MINUTES;
+    throw e;
+  }
+}
+
 function weatherSnapshot(v: unknown): WeatherSnapshot {
   const o = obj(v);
   return {
@@ -279,6 +293,7 @@ function settings(v: unknown): Settings {
     dimPeriods: optional(o.dimPeriods, dimPeriods, defaultDimPeriods()),
     sound: soundOrDefault(o.sound),
     calendar: calendarOrNull(o.calendar),
+    agendaSoonMinutes: agendaSoonMinutesOrDefault(o.agendaSoonMinutes),
   };
 }
 

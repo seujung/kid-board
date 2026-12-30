@@ -2,6 +2,7 @@ import type { Clock } from "../../clock";
 import { dayDateOf, sameDay } from "../../core/dayDate";
 import { isStar, summaryOn } from "../../core/scheduleEngine";
 import type { BoardStore } from "../../store/boardStore";
+import { Avatar } from "../avatar";
 import { themeNamed } from "../board/theme";
 import { historyCell, historyDateLabel, historyDays } from "./format";
 
@@ -17,7 +18,7 @@ export function History({ store, clock }: { store: BoardStore; clock: Clock }) {
             <th class="history-date">날짜</th>
             {data.children.map((c) => (
               <th key={c.id}>
-                {c.avatar} {c.name}
+                <Avatar value={c.avatar} alt="" className="inline" /> {c.name}
               </th>
             ))}
           </tr>

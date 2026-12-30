@@ -145,3 +145,13 @@ test("backupWithMalformedSoundStillRestores", () => {
   const parsed = parseBackup(JSON.stringify(old));
   expect(parsed.ok && parsed.doc.settings.sound).toEqual({ enabled: true, volume: "medium" });
 });
+
+test("restoreTakesAgendaSoonMinutesFromBackup", async () => {
+  const source = await BoardStore.open(new MemoryStorage(), () => at(2026, 11, 19, 7), counterID("src"));
+  await source.setAgendaSoonMinutes(60);
+  const parsed = parseBackup(exportBackup(source.doc(), at(2026, 11, 19, 7)).json);
+  if (!parsed.ok) throw new Error("parse failed");
+  const target = await BoardStore.open(new MemoryStorage(), () => at(2026, 11, 19, 7), counterID());
+  await target.restore(parsed.doc);
+  expect(target.settings().agendaSoonMinutes).toBe(60);
+});

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ChildInfo, TaskInfo, TimeSlot } from "../../core/domain";
 import type { BoardStore } from "../../store/boardStore";
+import { Avatar } from "../avatar";
 import { ChildPicker, Confirm, ErrorLine, Notice, errorText, useNotice } from "./common";
 import { editableTasks, weekdaySummary } from "./format";
 import { TaskEditor } from "./TaskEditor";
@@ -17,7 +18,7 @@ function CopyDialog(props: { task: TaskInfo; targets: ChildInfo[]; onCancel: () 
         <div class="p-dialog-buttons column">
           {props.targets.map((c) => (
             <button type="button" key={c.id} class="p-button primary" onClick={() => props.onPick(c)}>
-              {c.avatar} {c.name}
+              <Avatar value={c.avatar} alt="" className="inline" /> {c.name}
             </button>
           ))}
           <button type="button" class="p-button" onClick={props.onCancel}>

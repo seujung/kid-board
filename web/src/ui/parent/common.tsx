@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { ChildInfo } from "../../core/domain";
 import { SECURE_CONTEXT_MESSAGE, SecureContextError } from "../../core/parentLock";
 import { SAVE_ERROR_TEXT } from "../board/BoardView";
+import { Avatar } from "../avatar";
 
 export const DICTATION_HINT = "키보드의 🎤 버튼을 누르면 말로 입력할 수 있어요.";
 const NOTICE_MS = 3000;
@@ -57,7 +58,7 @@ export function ChildPicker(props: { kids: ChildInfo[]; selected: string; onSele
           class={c.id === props.selected ? "p-segment-item on" : "p-segment-item"}
           onClick={() => props.onSelect(c.id)}
         >
-          {c.avatar} {c.name}
+          <Avatar value={c.avatar} alt="" className="inline" /> {c.name}
         </button>
       ))}
     </div>

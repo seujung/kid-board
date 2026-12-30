@@ -33,6 +33,7 @@ function validDoc() {
       ],
       sound: { enabled: false, volume: "high" },
       calendar: null,
+      agendaSoonMinutes: 30,
     },
     weather: { temperature: 1, weatherCode: 2, high: 3, low: 0, precipitationProbability: 10, fetchedAt: 4 },
   };
@@ -61,6 +62,7 @@ test("emptyDocShape", () => {
     ],
     sound: { enabled: true, volume: "medium" },
     calendar: null,
+    agendaSoonMinutes: 30,
   });
   expect(doc.weather).toBeNull();
   expect(emptyDoc().settings.dimPeriods).not.toBe(doc.settings.dimPeriods);

@@ -518,6 +518,12 @@ export class BoardStore {
     });
   }
 
+  /** 곧 다가오는 일정 강조 시작 시간(분)을 바꿉니다. 0이면 끕니다. */
+  async setAgendaSoonMinutes(minutes: number): Promise<void> {
+    const clamped = Math.max(0, Math.min(180, Math.round(minutes)));
+    await this.commitSettings({ agendaSoonMinutes: clamped });
+  }
+
   async markBackedUp(): Promise<void> {
     await this.commitSettings({ lastBackupAt: this.now().getTime() });
   }
@@ -542,6 +548,7 @@ export class BoardStore {
         dimPeriods: doc.settings.dimPeriods,
         sound: { ...doc.settings.sound },
         calendar: mergedCal,
+        agendaSoonMinutes: doc.settings.agendaSoonMinutes,
       },
       { schemaVersion: doc.schemaVersion, data: doc.data, weather: doc.weather },
     );

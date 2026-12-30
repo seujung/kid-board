@@ -123,8 +123,12 @@ export function todayAgenda(events: CalendarEvent[], calendarIds: string[], now:
 
 /** 카운트다운 카드에 넣는 일정의 최대 수입니다. */
 export const CARD_AGENDA_MAX = 2;
+/** 곧 다가오는 일정 강조 기본 시간(분)입니다. */
+export const DEFAULT_AGENDA_SOON_MINUTES = 30;
+/** 부모 설정에서 선택할 수 있는 곧 다가오는 일정 강조 시간(분) 목록입니다. 0은 끄기입니다. */
+export const AGENDA_SOON_OPTIONS = [0, 10, 15, 30, 60, 120] as const;
 /** 곧 다가오는 일정으로 강조할 시작 전 기준 시간(30분)입니다. */
-export const SOON_THRESHOLD_MS = 30 * 60 * 1000;
+export const SOON_THRESHOLD_MS = DEFAULT_AGENDA_SOON_MINUTES * 60 * 1000;
 
 /**
  * 카운트다운 카드에 넣을 일정을 고릅니다. 끝난 일정은 빼고, 시각이 있는 가까운 일정을 먼저 고른 뒤
@@ -139,18 +143,25 @@ export function cardAgenda(agenda: AgendaItem[]): { items: AgendaItem[]; more: n
 }
 
 /**
- * 시작 30분 이내의 곧 다가오는 일정(종일 일정 제외)이면 남은 분(1~30)을, 아니면 null을 돌려줍니다.
+ * 시작 `thresholdMinutes`분 이내의 곧 다가오는 일정(종일 일정 제외)이면 남은 분을, 아니면 null을 돌려줍니다.
  */
-export function soonMinutes(item: AgendaItem, nowMs: number): number | null {
-  if (item.status !== "upcoming" || item.event.allDay) return null;
+export function soonMinutes(
+  item: AgendaItem,
+  nowMs: number,
+  thresholdMinutes: number = DEFAULT_AGENDA_SOON_MINUTES,
+): number | null {
+  if (thresholdMinutes <= 0 || item.status !== "upcoming" || item.event.allDay) return null;
   const diff = item.event.startMs - nowMs;
-  if (diff <= 0 || diff > SOON_THRESHOLD_MS) return null;
+  if (diff <= 0 || diff > thresholdMinutes * 60_000) return null;
   return Math.ceil(diff / 60_000);
 }
 
 /** 곧 다가오는 일정 배지 문구입니다. */
 export function formatSoonBadge(minutes: number): string {
-  return `${minutes}분 후`;
+  if (minutes < 60) return `${minutes}분 후`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h}시간 후` : `${h}시간 ${m}분 후`;
 }
 
 /** 시각을 "오전 9:30", "오후 3:00" 형식으로 바꿉니다. */
