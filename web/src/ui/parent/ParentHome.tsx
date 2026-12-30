@@ -5,6 +5,7 @@ export type ParentScreen =
   | "dim"
   | "sound"
   | "weather"
+  | "calendar"
   | "history"
   | "backup";
 
@@ -16,6 +17,7 @@ export const PARENT_MENU: { screen: ParentScreen; title: string; icon: string }[
   { screen: "dim", title: "화면 끄기 시간", icon: "🌙" },
   { screen: "sound", title: "소리", icon: "🔔" },
   { screen: "weather", title: "날씨 지역", icon: "🌤️" },
+  { screen: "calendar", title: "구글 캘린더", icon: "🗓️" },
   { screen: "history", title: "완료 기록", icon: "📅" },
   { screen: "backup", title: "백업", icon: "💾" },
 ];

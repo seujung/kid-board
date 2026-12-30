@@ -3,6 +3,7 @@ import type { Clock } from "../../clock";
 import { IDLE_TIMEOUT_MS } from "../../core/parentLock";
 import type { BoardStore } from "../../store/boardStore";
 import { BackupPanel } from "./BackupPanel";
+import { CalendarSettings } from "./CalendarSettings";
 import { ChildrenEditor } from "./ChildrenEditor";
 import { DimPeriodsEditor } from "./DimPeriodsEditor";
 import { TopBar } from "./common";
@@ -22,6 +23,10 @@ export interface ParentModeProps {
   clock: Clock;
   /** 보드의 `useWeather`가 날씨를 바로 다시 가져오게 합니다. */
   refreshWeather: () => void;
+  /** 보드의 `useCalendars`가 일정을 바로 다시 가져오게 합니다. */
+  refreshCalendars?: () => void;
+  calendarAuthExpired?: boolean;
+  initialScreen?: ParentScreen | null;
   version: string;
   update?: UpdateInfo;
   onClose: () => void;
@@ -39,7 +44,7 @@ export interface ParentModeProps {
 export function ParentMode(props: ParentModeProps) {
   const { store, clock, onClose } = props;
   const root = useRef<HTMLDivElement>(null);
-  const [screen, setScreen] = useState<ParentScreen | null>(null);
+  const [screen, setScreen] = useState<ParentScreen | null>(props.initialScreen ?? null);
   const [holds, setHolds] = useState<string[]>([]);
   const hold = useCallback((key: string, on: boolean) => {
     setHolds((h) => (on ? (h.indexOf(key) >= 0 ? h : h.concat([key])) : h.filter((k) => k !== key)));
@@ -90,6 +95,16 @@ export function ParentMode(props: ParentModeProps) {
         break;
       case "weather":
         body = <LocationPicker store={store} refreshWeather={props.refreshWeather} />;
+        break;
+      case "calendar":
+        body = (
+          <CalendarSettings
+            store={store}
+            authExpired={props.calendarAuthExpired ?? false}
+            refreshCalendars={() => props.refreshCalendars?.()}
+            onHold={hold}
+          />
+        );
         break;
       case "history":
         body = <History store={store} clock={clock} />;

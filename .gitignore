@@ -7,3 +7,5 @@ scripts/reinstall/config.env
 web/node_modules/
 web/dist/
 web/test-results/
+worker/wrangler.toml
+worker/.wrangler/

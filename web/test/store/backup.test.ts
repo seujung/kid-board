@@ -23,8 +23,9 @@ test("exportFileNameUsesLocalDate", async () => {
 
 test("exportExcludesSecrets", async () => {
   const store = await storeWithPin();
+  await store.setCalendar({ workerUrl: "https://cal.example.workers.dev", sessionToken: "secret-session", accountEmail: "p@example.com" });
   const { json } = exportBackup(store.doc(), at(2026, 11, 19, 7));
-  for (const name of ["pinHash", "pinSalt", "recoveryHash", "recoverySalt", "lockout", "recoveryLockout", "Lockout"]) {
+  for (const name of ["pinHash", "pinSalt", "recoveryHash", "recoverySalt", "lockout", "recoveryLockout", "Lockout", "secret-session"]) {
     expect(json).not.toContain(name);
   }
   const parsed = JSON.parse(json);
@@ -33,6 +34,11 @@ test("exportExcludesSecrets", async () => {
   expect(parsed.settings.location).toEqual(seongnam);
   expect(parsed.settings.dimPeriods).toEqual(store.settings().dimPeriods);
   expect(parsed.settings.sound).toEqual(store.settings().sound);
+  expect(parsed.settings.calendar).toEqual({
+    workerUrl: "https://cal.example.workers.dev",
+    sessionToken: null,
+    accountEmail: null,
+  });
 });
 
 test("exportThenParseRoundTrips", async () => {

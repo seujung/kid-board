@@ -52,6 +52,7 @@
 | `avatar` | 문자열 | 아바타 이모지입니다. |
 | `themeColor` | 문자열 | 테마 색 이름입니다. |
 | `order` | 숫자 | 보드에 놓이는 순서입니다. 작은 값이 먼저 옵니다. |
+| `calendarIds` | 문자열 배열 | 보드에 표시할 구글 캘린더 ID 목록입니다. 없으면 빈 배열입니다. |
 
 ### `data.tasks` 할 일
 
@@ -105,6 +106,7 @@
 | `lastBackupAt` | 시점 또는 `null` | 마지막으로 백업한 시점입니다. |
 | `dimPeriods` | 배열 | 화면 끄기 시간입니다. 형식은 아래 표와 같습니다. 없으면 기본값(매일 22:00~06:00 한 구간)으로 읽습니다. 빈 배열이면 화면을 끄지 않습니다. |
 | `sound` | 객체 | 완료 소리 설정입니다. 형식은 아래 표와 같습니다. 없거나 형식이 틀리면 기본값(`{ "enabled": true, "volume": "medium" }`)으로 읽습니다. |
+| `calendar` | 객체 또는 `null` | 구글 캘린더 연동 주소(`workerUrl`)입니다. `sessionToken`과 `accountEmail`은 보안상 백업에 포함하지 않고 `null`로 저장합니다. |
 
 ### `settings.location`
 

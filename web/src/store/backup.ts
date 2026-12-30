@@ -7,13 +7,20 @@ function pad2(n: number): string {
   return (n < 10 ? "0" : "") + String(n);
 }
 
-/** 백업 JSON을 만듭니다. PIN·복구 코드 해시와 잠금 상태는 넣지 않습니다. */
+/** 백업 JSON을 만듭니다. PIN·복구 코드 해시, 잠금 상태, 캘린더 세션 토큰은 넣지 않습니다. */
 export function exportBackup(doc: AppDoc, now: Date): { fileName: string; json: string } {
   const s = doc.settings;
   const backup = {
     schemaVersion: doc.schemaVersion,
     data: doc.data,
-    settings: { location: s.location, didSeed: s.didSeed, lastBackupAt: s.lastBackupAt, dimPeriods: s.dimPeriods, sound: s.sound },
+    settings: {
+      location: s.location,
+      didSeed: s.didSeed,
+      lastBackupAt: s.lastBackupAt,
+      dimPeriods: s.dimPeriods,
+      sound: s.sound,
+      calendar: s.calendar ? { workerUrl: s.calendar.workerUrl, sessionToken: null, accountEmail: null } : null,
+    },
     weather: doc.weather,
   };
   const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;

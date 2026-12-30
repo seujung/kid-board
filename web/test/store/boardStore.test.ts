@@ -133,8 +133,22 @@ test("addChildAppendsOrder", async () => {
 test("updateChildChangesFields", async () => {
   const { store } = await makeStore();
   const id = await store.addChild("하나", "🐱", "mint");
-  await store.updateChild({ id, name: "하나야", avatar: "🦊", themeColor: "coral", order: 0 });
-  expect(store.snapshot().children[0]).toEqual({ id, name: "하나야", avatar: "🦊", themeColor: "coral", order: 0 });
+  await store.updateChild({ id, name: "하나야", avatar: "🦊", themeColor: "coral", order: 0, calendarIds: [] });
+  expect(store.snapshot().children[0]).toEqual({
+    id,
+    name: "하나야",
+    avatar: "🦊",
+    themeColor: "coral",
+    order: 0,
+    calendarIds: [],
+  });
+});
+
+test("setChildCalendarsDeduplicatesAndPersists", async () => {
+  const { store } = await makeStore();
+  const id = await store.addChild("하나", "🐱", "mint");
+  await store.setChildCalendars(id, ["cal-a", "cal-b", "cal-a"]);
+  expect(store.snapshot().children[0]?.calendarIds).toEqual(["cal-a", "cal-b"]);
 });
 
 test("moveChildRewritesOrder", async () => {

@@ -21,6 +21,7 @@ interface Draft {
   avatar: string;
   themeColor: string;
   order: number;
+  calendarIds: string[];
 }
 
 function ChildForm(props: { store: BoardStore; draft: Draft; onDone: () => void }) {
@@ -52,7 +53,14 @@ function ChildForm(props: { store: BoardStore; draft: Draft; onDone: () => void 
     run(() =>
       draft.id === null
         ? store.addChild(name, draft.avatar, draft.themeColor)
-        : store.updateChild({ id: draft.id, name, avatar: draft.avatar, themeColor: draft.themeColor, order: draft.order }),
+        : store.updateChild({
+            id: draft.id,
+            name,
+            avatar: draft.avatar,
+            themeColor: draft.themeColor,
+            order: draft.order,
+            calendarIds: draft.calendarIds,
+          }),
     );
   };
 
@@ -150,7 +158,7 @@ export function ChildrenEditor({ store }: { store: BoardStore }) {
     setError(null);
     store.moveChild(from, to).catch((err: unknown) => setError(errorText(err)));
   };
-  const edit = (c: ChildInfo) => setEditing({ ...c });
+  const edit = (c: ChildInfo) => setEditing({ ...c, calendarIds: c.calendarIds.slice() });
   const add = () =>
     setEditing({
       id: null,
@@ -158,6 +166,7 @@ export function ChildrenEditor({ store }: { store: BoardStore }) {
       avatar: AVATARS[0] as string,
       themeColor: (THEME_CHOICES[0] as { name: string }).name,
       order: children.length,
+      calendarIds: [],
     });
 
   return (

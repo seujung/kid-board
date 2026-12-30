@@ -1,3 +1,4 @@
+import type { CalendarAccount } from "../core/calendar";
 import type { DayDate, TimeOfDay } from "../core/dayDate";
 import type {
   BoardData,
@@ -44,6 +45,8 @@ export interface Settings {
   dimPeriods: DimPeriod[];
   /** 완료 소리입니다. 없거나 형식이 틀리면 기본값(켜기, 보통)으로 읽습니다. */
   sound: SoundSettings;
+  /** 구글 캘린더 연동 설정입니다. 없으면 null입니다. */
+  calendar: CalendarAccount | null;
 }
 
 export interface AppDoc {
@@ -69,6 +72,7 @@ export function emptyDoc(): AppDoc {
       lastBackupAt: null,
       dimPeriods: defaultDimPeriods(),
       sound: defaultSound(),
+      calendar: null,
     },
     weather: null,
   };
@@ -136,7 +140,14 @@ function weekday(v: unknown): Weekday {
 
 function child(v: unknown): ChildInfo {
   const o = obj(v);
-  return { id: str(o.id), name: str(o.name), avatar: str(o.avatar), themeColor: str(o.themeColor), order: num(o.order) };
+  return {
+    id: str(o.id),
+    name: str(o.name),
+    avatar: str(o.avatar),
+    themeColor: str(o.themeColor),
+    order: num(o.order),
+    calendarIds: optional(o.calendarIds, (x) => arr(x).map(str), []),
+  };
 }
 
 function task(v: unknown): TaskInfo {
@@ -221,6 +232,26 @@ function soundOrDefault(v: unknown): SoundSettings {
   }
 }
 
+function calendarAccount(v: unknown): CalendarAccount {
+  const o = obj(v);
+  return {
+    workerUrl: str(o.workerUrl),
+    sessionToken: optional(o.sessionToken, nullable(str), null),
+    accountEmail: optional(o.accountEmail, nullable(str), null),
+  };
+}
+
+/** 캘린더 설정은 형식이 틀려도 문서를 손상으로 보지 않고 null로 읽습니다. */
+function calendarOrNull(v: unknown): CalendarAccount | null {
+  if (v === undefined || v === null) return null;
+  try {
+    return calendarAccount(v);
+  } catch (e) {
+    if (e instanceof Invalid) return null;
+    throw e;
+  }
+}
+
 function weatherSnapshot(v: unknown): WeatherSnapshot {
   const o = obj(v);
   return {
@@ -247,6 +278,7 @@ function settings(v: unknown): Settings {
     lastBackupAt: optional(o.lastBackupAt, nullable(num), null),
     dimPeriods: optional(o.dimPeriods, dimPeriods, defaultDimPeriods()),
     sound: soundOrDefault(o.sound),
+    calendar: calendarOrNull(o.calendar),
   };
 }
 

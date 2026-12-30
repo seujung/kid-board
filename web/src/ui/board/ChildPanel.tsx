@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Clock } from "../../clock";
 import { boardState, canToggle } from "../../core/boardState";
 import type { ChildBoardState } from "../../core/boardState";
+import type { AgendaItem } from "../../core/calendar";
 import { sameDay } from "../../core/dayDate";
 import type { DayDate } from "../../core/dayDate";
 import type { BoardData } from "../../core/domain";
@@ -23,6 +24,10 @@ export interface ChildPanelProps {
   clock: Clock;
   state: ChildBoardState;
   data: BoardData;
+  /** 오늘 일정입니다. */
+  agenda: AgendaItem[];
+  /** 캘린더 로그인이 만료되었는지입니다. */
+  calendarExpired: boolean;
   /** 저장이 실패했을 때 부릅니다. 보드가 짧은 안내를 띄웁니다. */
   onSaveError(): void;
 }
@@ -41,7 +46,7 @@ function slotTitle(state: ChildBoardState, data: BoardData): string {
 }
 
 /** 자녀 한 명의 패널입니다. 카운트다운, 이번 주, 할 일 카드를 표시합니다. */
-export function ChildPanel({ store, clock, state, data, onSaveError }: ChildPanelProps) {
+export function ChildPanel({ store, clock, state, data, agenda, calendarExpired, onSaveError }: ChildPanelProps) {
   const child = state.child;
   const [selectedDay, setSelectedDay] = useState<DayDate | null>(null);
   const [interactions, setInteractions] = useState(0);
@@ -146,7 +151,14 @@ export function ChildPanel({ store, clock, state, data, onSaveError }: ChildPane
           <div class="avatar">{child.avatar}</div>
           <div class="child-name">{child.name}</div>
         </div>
-        <CountdownCard clock={clock} phase={state.phase} remaining={state.remaining} progress={state.progress} />
+        <CountdownCard
+          clock={clock}
+          phase={state.phase}
+          remaining={state.remaining}
+          progress={state.progress}
+          agenda={agenda}
+          calendarExpired={calendarExpired}
+        />
       </div>
       <WeekStrip childID={child.id} today={state.day} selected={viewing} data={data} onSelect={selectDay} />
       {viewing ? (

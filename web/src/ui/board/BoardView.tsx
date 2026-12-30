@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Clock } from "../../clock";
 import { boardState } from "../../core/boardState";
+import { todayAgenda } from "../../core/calendar";
 import { atTime, dayDateOf } from "../../core/dayDate";
 import type { BoardData, ChildInfo } from "../../core/domain";
 import { sceneOf, showsUmbrella } from "../../core/displayPolicy";
@@ -10,6 +11,8 @@ import type { BoardStore } from "../../store/boardStore";
 import { ChildPanel } from "./ChildPanel";
 import { Header } from "./Header";
 import { MINUTE_MS, useBoundaryTick } from "./ticks";
+import { useCalendars } from "./useCalendars";
+import type { CalendarState } from "./useCalendars";
 import { useWeather } from "./useWeather";
 import type { WeatherState } from "./useWeather";
 
@@ -34,8 +37,8 @@ export function latestSchoolTime(children: ChildInfo[], now: Date, data: BoardDa
 export interface BoardViewProps {
   store: BoardStore;
   clock: Clock;
-  /** 헤더 오른쪽 위 자리입니다. 함수이면 보드의 날씨 상태(`refreshNow`)를 받습니다. */
-  trailing?: ComponentChildren | ((ctx: { weather: WeatherState }) => ComponentChildren);
+  /** 헤더 오른쪽 위 자리입니다. 함수이면 보드의 날씨·캘린더 상태(`refreshNow`)를 받습니다. */
+  trailing?: ComponentChildren | ((ctx: { weather: WeatherState; calendars: CalendarState }) => ComponentChildren);
 }
 
 /**
@@ -50,6 +53,7 @@ export function BoardView({ store, clock, trailing }: BoardViewProps) {
   useEffect(() => store.subscribe(() => setVersion((v) => v + 1)), [store]);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   const weather = useWeather(store, clock);
+  const calendars = useCalendars(store, clock);
 
   const now = clock.now();
   const data = store.snapshot();
@@ -74,7 +78,7 @@ export function BoardView({ store, clock, trailing }: BoardViewProps) {
         weather={weather.display}
         locationName={store.settings().location?.name ?? null}
         showsUmbrella={umbrella}
-        trailing={typeof trailing === "function" ? trailing({ weather }) : trailing}
+        trailing={typeof trailing === "function" ? trailing({ weather, calendars }) : trailing}
       />
       <main class={children.length === 1 ? "panels single" : "panels"}>
         {children.length === 0 ? (
@@ -87,6 +91,8 @@ export function BoardView({ store, clock, trailing }: BoardViewProps) {
               clock={clock}
               state={boardState(child, now, data)}
               data={data}
+              agenda={todayAgenda(calendars.events, child.calendarIds, now)}
+              calendarExpired={calendars.authExpired && child.calendarIds.length > 0}
               onSaveError={showToast}
             />
           ))

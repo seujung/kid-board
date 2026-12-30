@@ -20,6 +20,7 @@ export interface ChildInfo {
   avatar: string;
   themeColor: string;
   order: number;
+  calendarIds: string[];
 }
 
 export interface TaskInfo {

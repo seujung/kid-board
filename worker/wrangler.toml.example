@@ -1,0 +1,14 @@
+name = "kid-board-calendar"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://seujung.github.io,http://localhost:5173,http://127.0.0.1:5173"
+
+# 1. `cp wrangler.toml.example wrangler.toml`
+# 2. `npx wrangler kv namespace create CALENDAR_KV` 실행 후 나온 id로 교체하세요.
+# 3. `npx wrangler secret put GOOGLE_CLIENT_ID`
+# 4. `npx wrangler secret put GOOGLE_CLIENT_SECRET`
+[[kv_namespaces]]
+binding = "CALENDAR_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

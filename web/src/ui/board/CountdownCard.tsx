@@ -1,5 +1,7 @@
 import type { Clock } from "../../clock";
 import type { BoardPhase } from "../../core/boardState";
+import { cardAgenda, formatEventTime } from "../../core/calendar";
+import type { AgendaItem } from "../../core/calendar";
 import { countdownLabel, finishedText, formatCountdown, remainingText } from "../../core/copy";
 import { SECOND_MS, useBoundaryTick } from "./ticks";
 
@@ -14,10 +16,39 @@ export interface CountdownCardProps {
   phase: BoardPhase;
   remaining: number;
   progress: number;
+  /** 오늘 일정입니다. 끝나지 않은 일정을 최대 2개 보여 줍니다. */
+  agenda: AgendaItem[];
+  /** 캘린더 로그인이 만료되었는지입니다. */
+  calendarExpired: boolean;
 }
 
-/** "등교까지 37분 55초" 카운트다운, 진행 막대, 남은 할 일 문구입니다. */
-export function CountdownCard({ clock, phase, remaining, progress }: CountdownCardProps) {
+/** "등교까지 37분 55초" 카운트다운, 진행 막대, 남은 할 일 문구입니다. 일정이 있으면 막대와 문구 대신 일정을 보여 줍니다. */
+export function CountdownCard({ clock, phase, remaining, progress, agenda, calendarExpired }: CountdownCardProps) {
+  const { items, more } = cardAgenda(agenda);
+  if (items.length > 0) {
+    return (
+      <div class="countdown-card with-agenda">
+        <div class="countdown-row">
+          {phase.kind === "finished" ? (
+            <span class="countdown-label">{finishedText(phase.allDone)}</span>
+          ) : (
+            <>
+              <span class="countdown-label">{countdownLabel(phase)}</span>
+              <CountdownText clock={clock} deadline={phase.deadline} />
+            </>
+          )}
+          {more > 0 && <span class="agenda-more">일정 {more}개 더</span>}
+        </div>
+        {items.map(({ event, status }) => (
+          <div key={`${event.id}:${event.startMs}`} class="agenda-item">
+            <span class="agenda-time">{event.allDay ? "종일" : formatEventTime(event.startMs)}</span>
+            <span class="agenda-title">{event.title}</span>
+            {status === "ongoing" && <span class="agenda-now">지금</span>}
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (phase.kind === "finished") {
     return (
       <div class="countdown-card finished">
@@ -36,7 +67,11 @@ export function CountdownCard({ clock, phase, remaining, progress }: CountdownCa
       <div class="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div class="progress-fill" style={{ width: `${pct}%` }} />
       </div>
-      <div class="countdown-remaining">{remainingText(remaining)}</div>
+      {calendarExpired ? (
+        <div class="countdown-remaining agenda-expired">📅 설정에서 캘린더에 다시 로그인해 주세요</div>
+      ) : (
+        <div class="countdown-remaining">{remainingText(remaining)}</div>
+      )}
     </div>
   );
 }

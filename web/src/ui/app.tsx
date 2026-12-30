@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Clock } from "../clock";
+import { parseAuthHash } from "../core/calendar";
 import { BoardStore } from "../store/boardStore";
 import type { DocStorage } from "../store/idb";
 import { APP_VERSION } from "../version";
 import { BoardView } from "./board/BoardView";
+import type { CalendarState } from "./board/useCalendars";
 import { NightOverlay } from "./display/NightOverlay";
 import type { WeatherState } from "./board/useWeather";
+import { CALENDAR_PAIR_STORAGE_KEY } from "./parent/CalendarSettings";
 import { ParentMode } from "./parent/ParentMode";
-import type { UpdateInfo } from "./parent/ParentHome";
+import type { ParentScreen, UpdateInfo } from "./parent/ParentHome";
 import { RestoreInput } from "./parent/restorePick";
 import type { RestorePick } from "./parent/restorePick";
 import { SettingsButton } from "./parent/SettingsButton";
@@ -58,17 +61,46 @@ export function App({ storage, clock, update, onStore }: AppProps) {
   const [boot, setBoot] = useState<Boot>({ kind: "loading" });
   /** 부모 모드가 열려 있는지입니다. 야간 막은 이 값이 참이면 어둡게 하지 않습니다. */
   const [parentOpen, setParentOpen] = useState(false);
+  const [initialParentScreen, setInitialParentScreen] = useState<ParentScreen | null>(null);
   /** 복원하려고 고른 백업 파일입니다. 부모 모드가 닫힌 뒤에 와도 버리지 않고 부모 모드를 다시 엽니다. */
   const [restorePick, setRestorePick] = useState<RestorePick | null>(null);
-  /** 보드가 쓰는 날씨 상태입니다. 부모 모드에서 지역을 바꾸면 이 상태의 `refreshNow`를 부릅니다. */
+  /** 보드가 쓰는 날씨·캘린더 상태입니다. 부모 모드에서 설정을 바꾸면 즉시 다시 가져옵니다. */
   const weather = useRef<WeatherState | null>(null);
+  const calendars = useRef<CalendarState | null>(null);
   /** "다시 시도"를 누를 때마다 올려 저장소를 다시 엽니다. */
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     openStore(storage, clock).then(
-      (store) => {
+      async (store) => {
         if (!live) return;
+        const hashAuth = parseAuthHash(window.location.hash);
+        if (hashAuth && store.status === "ok") {
+          let workerUrl = store.settings().calendar?.workerUrl ?? "";
+          try {
+            const rawPair = window.sessionStorage.getItem(CALENDAR_PAIR_STORAGE_KEY);
+            if (rawPair) {
+              const parsed = JSON.parse(rawPair) as { workerUrl?: string };
+              if (typeof parsed.workerUrl === "string" && parsed.workerUrl) workerUrl = parsed.workerUrl;
+              window.sessionStorage.removeItem(CALENDAR_PAIR_STORAGE_KEY);
+            }
+          } catch {
+            // sessionStorage 접근 실패는 무시합니다.
+          }
+          if (workerUrl) {
+            await store
+              .setCalendar({
+                workerUrl,
+                sessionToken: hashAuth.sessionToken,
+                accountEmail: hashAuth.accountEmail,
+              })
+              .catch(() => undefined);
+          }
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          if (!live) return;
+          setInitialParentScreen("calendar");
+          setParentOpen(true);
+        }
         onStore?.(store);
         // 열기 실패는 일시적인 문제이므로 손상 화면 대신 다시 시도 화면을 보여 줍니다.
         setBoot(store.errorReason === "loadFailed" ? { kind: "failed" } : { kind: "ready", store });
@@ -101,7 +133,15 @@ export function App({ storage, clock, update, onStore }: AppProps) {
         clock={clock}
         trailing={(ctx) => {
           weather.current = ctx.weather;
-          return <SettingsButton onOpen={() => setParentOpen(true)} />;
+          calendars.current = ctx.calendars;
+          return (
+            <SettingsButton
+              onOpen={() => {
+                setInitialParentScreen(null);
+                setParentOpen(true);
+              }}
+            />
+          );
         }}
       />
       <NightOverlay clock={clock} parentOpen={parentOpen} store={store} />
@@ -116,12 +156,16 @@ export function App({ storage, clock, update, onStore }: AppProps) {
           store={store}
           clock={clock}
           refreshWeather={() => weather.current?.refreshNow()}
+          refreshCalendars={() => calendars.current?.refreshNow()}
+          calendarAuthExpired={calendars.current?.authExpired ?? false}
+          initialScreen={initialParentScreen}
           version={APP_VERSION}
           update={update}
           restorePick={restorePick}
           onRestorePickHandled={() => setRestorePick(null)}
           onClose={() => {
             setParentOpen(false);
+            setInitialParentScreen(null);
             setRestorePick(null);
           }}
         />

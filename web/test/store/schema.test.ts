@@ -6,7 +6,7 @@ function validDoc() {
   return {
     schemaVersion: 1,
     data: {
-      children: [{ id: "c1", name: "첫째", avatar: "🐰", themeColor: "coral", order: 0 }],
+      children: [{ id: "c1", name: "첫째", avatar: "🐰", themeColor: "coral", order: 0, calendarIds: [] }],
       tasks: [
         { id: "t1", childID: "c1", title: "세수하기", icon: "🧼", order: 0, createdAt: 1, archivedOn: null },
         { id: "t2", childID: "c1", title: "책 읽기", icon: "📖", order: 1, createdAt: 2, archivedOn: { year: 2026, month: 11, day: 18 } },
@@ -32,6 +32,7 @@ function validDoc() {
         { id: "d2", start: { hour: 23, minute: 30 }, end: { hour: 6, minute: 0 }, weekdays: [6, 7] },
       ],
       sound: { enabled: false, volume: "high" },
+      calendar: null,
     },
     weather: { temperature: 1, weatherCode: 2, high: 3, low: 0, precipitationProbability: 10, fetchedAt: 4 },
   };
@@ -59,6 +60,7 @@ test("emptyDocShape", () => {
       { id: "default-night", start: { hour: 22, minute: 0 }, end: { hour: 6, minute: 0 }, weekdays: [1, 2, 3, 4, 5, 6, 7] },
     ],
     sound: { enabled: true, volume: "medium" },
+    calendar: null,
   });
   expect(doc.weather).toBeNull();
   expect(emptyDoc().settings.dimPeriods).not.toBe(doc.settings.dimPeriods);

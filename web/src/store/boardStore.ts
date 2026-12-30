@@ -1,4 +1,5 @@
 import { canToggle } from "../core/boardState";
+import type { CalendarAccount } from "../core/calendar";
 import { compareDay, dayDateOf, sameDay } from "../core/dayDate";
 import type { DayDate, TimeOfDay } from "../core/dayDate";
 import type { DimPeriod } from "../core/displayPolicy";
@@ -227,7 +228,7 @@ export class BoardStore {
       const order = d.children.reduce((m, c) => Math.max(m, c.order), -1) + 1;
       return {
         ...d,
-        children: d.children.concat([{ id, name, avatar, themeColor, order }]),
+        children: d.children.concat([{ id, name, avatar, themeColor, order, calendarIds: [] }]),
         times: d.times.concat(defaultTimes(id)),
       };
     });
@@ -238,7 +239,21 @@ export class BoardStore {
   async updateChild(info: ChildInfo): Promise<void> {
     this.ensureWritable();
     if (!this.current.data.children.some((c) => c.id === info.id)) return;
-    await this.commitData((d) => ({ ...d, children: d.children.map((c) => (c.id === info.id ? { ...info } : c)) }));
+    await this.commitData((d) => ({
+      ...d,
+      children: d.children.map((c) => (c.id === info.id ? { ...info, calendarIds: info.calendarIds.slice() } : c)),
+    }));
+  }
+
+  /** 자녀에게 노출할 구글 캘린더 ID 목록을 저장합니다. */
+  async setChildCalendars(childID: string, calendarIds: string[]): Promise<void> {
+    this.ensureWritable();
+    if (!this.current.data.children.some((c) => c.id === childID)) return;
+    const deduped = Array.from(new Set(calendarIds));
+    await this.commitData((d) => ({
+      ...d,
+      children: d.children.map((c) => (c.id === childID ? { ...c, calendarIds: deduped } : c)),
+    }));
   }
 
   /** 자녀와 자녀의 할 일, 일정, 시각, 완료 기록을 지웁니다. */
@@ -494,17 +509,40 @@ export class BoardStore {
     await this.commitSettings({ sound: { enabled: sound.enabled, volume: sound.volume } });
   }
 
+  /** 구글 캘린더 연동 설정을 바꿉니다. */
+  async setCalendar(account: CalendarAccount | null): Promise<void> {
+    await this.commitSettings({
+      calendar: account
+        ? { workerUrl: account.workerUrl, sessionToken: account.sessionToken, accountEmail: account.accountEmail }
+        : null,
+    });
+  }
+
   async markBackedUp(): Promise<void> {
     await this.commitSettings({ lastBackupAt: this.now().getTime() });
   }
 
   /**
    * 백업 내용으로 데이터·지역·화면 끄기 시간·소리·날씨를 바꿉니다. 지금 기기의 PIN·복구 코드·잠금과 마지막 백업 시각은 유지합니다.
+   * 백업의 `calendar`에 같은 `workerUrl`이 있으면 지금 기기의 로그인 세션(`sessionToken`, `accountEmail`)을 유지합니다.
    * 화면 끄기 시간이나 소리가 없는 백업은 `migrate`가 기본값으로 채웁니다.
    */
   async restore(doc: AppDoc): Promise<void> {
+    const curCal = this.current.settings.calendar;
+    const nextCal = doc.settings.calendar;
+    const mergedCal: CalendarAccount | null = nextCal
+      ? curCal && curCal.workerUrl === nextCal.workerUrl
+        ? { workerUrl: nextCal.workerUrl, sessionToken: curCal.sessionToken, accountEmail: curCal.accountEmail }
+        : { workerUrl: nextCal.workerUrl, sessionToken: null, accountEmail: null }
+      : null;
     await this.commitSettings(
-      { location: doc.settings.location, didSeed: true, dimPeriods: doc.settings.dimPeriods, sound: { ...doc.settings.sound } },
+      {
+        location: doc.settings.location,
+        didSeed: true,
+        dimPeriods: doc.settings.dimPeriods,
+        sound: { ...doc.settings.sound },
+        calendar: mergedCal,
+      },
       { schemaVersion: doc.schemaVersion, data: doc.data, weather: doc.weather },
     );
   }
