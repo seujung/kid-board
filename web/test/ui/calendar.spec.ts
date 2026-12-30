@@ -83,7 +83,7 @@ test("google calendar login, multi-select per child, and today agenda", async ({
     window.open = () => ({ closed: false } as Window);
   });
 
-  await open(page, "2026-12-29T13:30:00+09:00");
+  await open(page, "2026-12-29T14:45:00+09:00");
 
   // 초기에는 일정이 없으므로 기존 "잘 준비까지" 카운트다운이 보입니다.
   await expect(panel(page, 0).locator(".countdown-label")).toHaveText("잘 준비까지");
@@ -109,16 +109,21 @@ test("google calendar login, multi-select per child, and today agenda", async ({
   // 부모 모드를 닫고 보드로 돌아옵니다.
   await page.getByRole("button", { name: "보드로 돌아가기" }).click();
 
-  // 첫째의 카운트다운 카드에 끝나지 않은 가까운 일정 2개가 보이고, 카운트다운도 남습니다.
+  // 첫째의 카운트다운 카드에 끝나지 않은 가까운 일정 2개가 보이고, 곧 다가오는 일정이 강조됩니다.
   const card = panel(page, 0).locator(".countdown-card");
   await expect(card.locator(".agenda-title")).toHaveText(["피아노 학원", "치과 예약"]);
   await expect(card.locator(".agenda-time")).toHaveText(["오후 3:00", "오후 5:30"]);
   await expect(card.locator(".agenda-more")).toHaveText("일정 1개 더");
   await expect(card.locator(".countdown-label")).toHaveText("잘 준비까지");
+  await expect(card.locator(".agenda-item.soon")).toHaveCount(1);
+  await expect(card.locator(".agenda-item").nth(0)).toHaveClass(/soon/);
+  await expect(card.locator(".agenda-soon")).toHaveText("15분 후");
+  await expect(card.locator(".agenda-item").nth(1)).not.toHaveClass(/soon/);
   await page.screenshot({ path: `${SHOTS}/board-agenda.png` });
 
-  // 카드 높이와 할 일 카드 크기는 일정이 없는 둘째 패널과 같고, 내용이 카드를 넘지 않습니다.
+  // 카드 높이와 할 일 카드 크기는 일정이 없는 둘째 패널과 같고(124px), 내용이 카드를 넘지 않습니다.
   const heights = await page.locator(".countdown-card").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  expect(heights[0]).toBe(124);
   expect(heights[0]).toBe(heights[1]);
   expect(await card.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   await expect(page.locator(".task-grid.dense")).toHaveCount(0);

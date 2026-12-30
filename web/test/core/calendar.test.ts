@@ -5,9 +5,11 @@ import {
   fetchCalendars,
   fetchTodayEvents,
   formatEventTime,
+  formatSoonBadge,
   parseAuthHash,
   parseCalendarEvent,
   pollAuthPair,
+  soonMinutes,
   todayAgenda,
   todayIsoBounds,
 } from "../../src/core/calendar";
@@ -116,6 +118,19 @@ test("cardAgendaPicksTwoUnfinishedPreferringTimedEvents", () => {
   expect(pick(16)).toEqual([["allday", "dentist"], 0]);
   expect(pick(19)).toEqual([["allday"], 0]);
   expect(cardAgenda([])).toEqual({ items: [], more: 0 });
+});
+
+test("soonMinutesHighlightsWithin30MinutesExcludingAllDay", () => {
+  const piano = ev("piano", { startMs: ms(29, 15, 0), endMs: ms(29, 16, 0) });
+  const allday = ev("allday", { startMs: ms(29, 0), endMs: ms(30, 0), allDay: true });
+  expect(soonMinutes({ event: piano, status: "upcoming" }, ms(29, 14, 30))).toBe(30);
+  expect(soonMinutes({ event: piano, status: "upcoming" }, ms(29, 14, 45))).toBe(15);
+  expect(soonMinutes({ event: piano, status: "upcoming" }, at(2026, 12, 29, 14, 59, 59).getTime())).toBe(1);
+  expect(soonMinutes({ event: piano, status: "upcoming" }, ms(29, 14, 29))).toBeNull();
+  expect(soonMinutes({ event: piano, status: "ongoing" }, ms(29, 15, 0))).toBeNull();
+  expect(soonMinutes({ event: piano, status: "past" }, ms(29, 16, 5))).toBeNull();
+  expect(soonMinutes({ event: allday, status: "allDay" }, ms(29, 14, 45))).toBeNull();
+  expect(formatSoonBadge(15)).toBe("15분 후");
 });
 
 test("formatEventTimeFormatsKorean12Hour", () => {

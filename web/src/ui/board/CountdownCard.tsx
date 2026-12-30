@@ -1,6 +1,6 @@
 import type { Clock } from "../../clock";
 import type { BoardPhase } from "../../core/boardState";
-import { cardAgenda, formatEventTime } from "../../core/calendar";
+import { cardAgenda, formatEventTime, formatSoonBadge, soonMinutes } from "../../core/calendar";
 import type { AgendaItem } from "../../core/calendar";
 import { countdownLabel, finishedText, formatCountdown, remainingText } from "../../core/copy";
 import { SECOND_MS, useBoundaryTick } from "./ticks";
@@ -26,6 +26,7 @@ export interface CountdownCardProps {
 export function CountdownCard({ clock, phase, remaining, progress, agenda, calendarExpired }: CountdownCardProps) {
   const { items, more } = cardAgenda(agenda);
   if (items.length > 0) {
+    const nowMs = clock.now().getTime();
     return (
       <div class="countdown-card with-agenda">
         <div class="countdown-row">
@@ -39,13 +40,22 @@ export function CountdownCard({ clock, phase, remaining, progress, agenda, calen
           )}
           {more > 0 && <span class="agenda-more">일정 {more}개 더</span>}
         </div>
-        {items.map(({ event, status }) => (
-          <div key={`${event.id}:${event.startMs}`} class="agenda-item">
-            <span class="agenda-time">{event.allDay ? "종일" : formatEventTime(event.startMs)}</span>
-            <span class="agenda-title">{event.title}</span>
-            {status === "ongoing" && <span class="agenda-now">지금</span>}
-          </div>
-        ))}
+        {items.map(({ event, status }) => {
+          const soon = soonMinutes({ event, status }, nowMs);
+          return (
+            <div key={`${event.id}:${event.startMs}`} class={soon !== null ? "agenda-item soon" : "agenda-item"}>
+              {soon !== null && (
+                <span class="agenda-soon-icon" aria-hidden="true">
+                  ⏰
+                </span>
+              )}
+              <span class="agenda-time">{event.allDay ? "종일" : formatEventTime(event.startMs)}</span>
+              <span class="agenda-title">{event.title}</span>
+              {status === "ongoing" && <span class="agenda-now">지금</span>}
+              {soon !== null && <span class="agenda-soon">{formatSoonBadge(soon)}</span>}
+            </div>
+          );
+        })}
       </div>
     );
   }

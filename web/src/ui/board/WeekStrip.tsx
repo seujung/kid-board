@@ -44,9 +44,9 @@ export function WeekStrip({ childID, today, selected, data, onSelect }: WeekStri
             aria-label={`${WEEKDAY_KO[weekday]}요일 ${day.month}월 ${day.day}일, ${summary.done}/${summary.total}${star ? ", 별" : ""}${isToday ? ", 오늘" : ""}`}
           >
             {isToday && <span class="today-badge">오늘</span>}
-            <span class="week-name">{WEEKDAY_KO[weekday]}</span>
-            <span class="week-date">
-              {day.month}/{day.day}
+            <span class="week-head">
+              <span class="week-name">{WEEKDAY_KO[weekday]}</span>
+              <span class="week-date">{day.day}</span>
             </span>
             <span class="week-count">{star ? <StarStamp /> : `${summary.done}/${summary.total}`}</span>
           </button>
